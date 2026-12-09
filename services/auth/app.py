@@ -373,8 +373,9 @@ def portal(request: Request):
         user_rows = "".join(
             f"<tr><td>{u['id']}</td><td>{html.escape(u['username'])}</td><td>{u['role']}</td>"
             f"<td>{'активний' if u['is_active'] else 'вимкнений'}</td><td>{u['created_at']}</td>"
-            f"<td><form method='post' action='/auth/admin/users/{u['id']}/toggle' style='margin:0'>"
-            f"<button style='padding:4px 8px'>{'Вимкнути' if u['is_active'] else 'Увімкнути'}</button></form></td></tr>"
+            + ("<td>(ви)</td></tr>" if u['username'] == claims['sub'] else
+             f"<td><form method='post' action='/auth/admin/users/{u['id']}/toggle' style='margin:0'>"
+             f"<button style='padding:4px 8px'>{'Вимкнути' if u['is_active'] else 'Увімкнути'}</button></form></td></tr>")
             for u in users)
         event_rows = "".join(
             f"<tr><td>{e['created_at']}</td><td>{html.escape(e['username'])}</td>"

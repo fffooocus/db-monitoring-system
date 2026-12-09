@@ -3,7 +3,7 @@
   "title": "Застосунок: операції з БД і обмін повідомленнями",
   "editable": true,
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "tags": [
     "db-monitoring"
   ],
@@ -17,19 +17,6 @@
   "panels": [
     {
       "id": 1,
-      "type": "row",
-      "title": "Операції з БД (генератор)",
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 0,
-        "w": 24,
-        "h": 1
-      },
-      "panels": []
-    },
-    {
-      "id": 2,
       "type": "stat",
       "title": "Операцій / с",
       "description": "",
@@ -90,7 +77,7 @@
       ]
     },
     {
-      "id": 3,
+      "id": 2,
       "type": "stat",
       "title": "Частка помилок",
       "description": "",
@@ -159,7 +146,7 @@
       ]
     },
     {
-      "id": 4,
+      "id": 3,
       "type": "stat",
       "title": "p95 тривалості",
       "description": "",
@@ -227,7 +214,7 @@
       ]
     },
     {
-      "id": 5,
+      "id": 4,
       "type": "stat",
       "title": "Виручка за 1 год",
       "description": "",
@@ -288,7 +275,7 @@
       ]
     },
     {
-      "id": 6,
+      "id": 5,
       "type": "stat",
       "title": "Замовлень у БД",
       "description": "",
@@ -348,7 +335,7 @@
       ]
     },
     {
-      "id": 7,
+      "id": 6,
       "type": "stat",
       "title": "Подій у журналі",
       "description": "",
@@ -408,7 +395,7 @@
       ]
     },
     {
-      "id": 8,
+      "id": 7,
       "type": "timeseries",
       "title": "Успішні операції за типом",
       "description": "",
@@ -462,7 +449,7 @@
       ]
     },
     {
-      "id": 9,
+      "id": 8,
       "type": "timeseries",
       "title": "Помилки операцій",
       "description": "",
@@ -516,7 +503,7 @@
       ]
     },
     {
-      "id": 10,
+      "id": 9,
       "type": "timeseries",
       "title": "Тривалість операцій p95",
       "description": "",
@@ -570,7 +557,7 @@
       ]
     },
     {
-      "id": 11,
+      "id": 10,
       "type": "timeseries",
       "title": "Змінені рядки за таблицями",
       "description": "",
@@ -624,7 +611,7 @@
       ]
     },
     {
-      "id": 12,
+      "id": 11,
       "type": "timeseries",
       "title": "Замовлення за статусом",
       "description": "",
@@ -678,7 +665,7 @@
       ]
     },
     {
-      "id": 13,
+      "id": 12,
       "type": "timeseries",
       "title": "Кількість рядків у таблицях",
       "description": "",
@@ -732,20 +719,7 @@
       ]
     },
     {
-      "id": 14,
-      "type": "row",
-      "title": "RabbitMQ",
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 29,
-        "w": 24,
-        "h": 1
-      },
-      "panels": []
-    },
-    {
-      "id": 15,
+      "id": 13,
       "type": "timeseries",
       "title": "Опубліковано / оброблено повідомлень",
       "description": "",
@@ -819,7 +793,7 @@
       ]
     },
     {
-      "id": 16,
+      "id": 14,
       "type": "timeseries",
       "title": "Повідомлення в черзі",
       "description": "",
@@ -883,7 +857,7 @@
       ]
     },
     {
-      "id": 17,
+      "id": 15,
       "type": "timeseries",
       "title": "Затримка доставки (публікація → обробка)",
       "description": "",
@@ -947,7 +921,7 @@
       ]
     },
     {
-      "id": 18,
+      "id": 16,
       "type": "timeseries",
       "title": "Тривалість обробки повідомлення p95",
       "description": "",
@@ -1001,20 +975,7 @@
       ]
     },
     {
-      "id": 19,
-      "type": "row",
-      "title": "Авторизація",
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 46,
-        "w": 24,
-        "h": 1
-      },
-      "panels": []
-    },
-    {
-      "id": 20,
+      "id": 17,
       "type": "timeseries",
       "title": "Спроби входу",
       "description": "",
@@ -1068,7 +1029,7 @@
       ]
     },
     {
-      "id": 21,
+      "id": 18,
       "type": "timeseries",
       "title": "Перевірки доступу (nginx → auth)",
       "description": "",
@@ -1122,7 +1083,7 @@
       ]
     },
     {
-      "id": 22,
+      "id": 19,
       "type": "timeseries",
       "title": "Користувачі",
       "description": "",
@@ -1176,20 +1137,7 @@
       ]
     },
     {
-      "id": 23,
-      "type": "row",
-      "title": "Стан сервісів",
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 55,
-        "w": 24,
-        "h": 1
-      },
-      "panels": []
-    },
-    {
-      "id": 24,
+      "id": 20,
       "type": "state-timeline",
       "title": "Доступність сервісів (up)",
       "datasource": {

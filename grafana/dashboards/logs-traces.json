@@ -3,7 +3,7 @@
   "title": "Логи (Loki) та трейси (Tempo)",
   "editable": true,
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "tags": [
     "db-monitoring"
   ],

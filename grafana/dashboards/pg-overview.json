@@ -3,7 +3,7 @@
   "title": "PostgreSQL — стан СУБД",
   "editable": true,
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "tags": [
     "db-monitoring"
   ],
@@ -17,19 +17,6 @@
   "panels": [
     {
       "id": 1,
-      "type": "row",
-      "title": "Загальний стан",
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 0,
-        "w": 24,
-        "h": 1
-      },
-      "panels": []
-    },
-    {
-      "id": 2,
       "type": "stat",
       "title": "PostgreSQL",
       "description": "",
@@ -107,7 +94,7 @@
       ]
     },
     {
-      "id": 3,
+      "id": 2,
       "type": "stat",
       "title": "Активні з'єднання",
       "description": "",
@@ -175,7 +162,7 @@
       ]
     },
     {
-      "id": 4,
+      "id": 3,
       "type": "stat",
       "title": "Розмір БД",
       "description": "",
@@ -235,7 +222,7 @@
       ]
     },
     {
-      "id": 5,
+      "id": 4,
       "type": "stat",
       "title": "Cache hit ratio",
       "description": "",
@@ -304,7 +291,7 @@
       ]
     },
     {
-      "id": 6,
+      "id": 5,
       "type": "stat",
       "title": "Транзакцій / с",
       "description": "",
@@ -365,7 +352,7 @@
       ]
     },
     {
-      "id": 7,
+      "id": 6,
       "type": "stat",
       "title": "Відкатів / с",
       "description": "",
@@ -434,20 +421,7 @@
       ]
     },
     {
-      "id": 8,
-      "type": "row",
-      "title": "Навантаження",
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 5,
-        "w": 24,
-        "h": 1
-      },
-      "panels": []
-    },
-    {
-      "id": 9,
+      "id": 7,
       "type": "timeseries",
       "title": "Транзакції (commit / rollback)",
       "description": "",
@@ -511,7 +485,7 @@
       ]
     },
     {
-      "id": 10,
+      "id": 8,
       "type": "timeseries",
       "title": "Операції з рядками",
       "description": "",
@@ -595,7 +569,7 @@
       ]
     },
     {
-      "id": 11,
+      "id": 9,
       "type": "timeseries",
       "title": "З'єднання за станом",
       "description": "",
@@ -649,7 +623,7 @@
       ]
     },
     {
-      "id": 12,
+      "id": 10,
       "type": "timeseries",
       "title": "Блокування за типом",
       "description": "",
@@ -703,7 +677,7 @@
       ]
     },
     {
-      "id": 13,
+      "id": 11,
       "type": "timeseries",
       "title": "Читання блоків: кеш vs диск",
       "description": "",
@@ -767,7 +741,7 @@
       ]
     },
     {
-      "id": 14,
+      "id": 12,
       "type": "timeseries",
       "title": "Конфлікти та deadlock-и",
       "description": "",
@@ -831,20 +805,7 @@
       ]
     },
     {
-      "id": 15,
-      "type": "row",
-      "title": "Таблиці",
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 30,
-        "w": 24,
-        "h": 1
-      },
-      "panels": []
-    },
-    {
-      "id": 16,
+      "id": 13,
       "type": "timeseries",
       "title": "Живі рядки в таблицях",
       "description": "",
@@ -898,7 +859,7 @@
       ]
     },
     {
-      "id": 17,
+      "id": 14,
       "type": "timeseries",
       "title": "«Мертві» рядки (потребують VACUUM)",
       "description": "",
@@ -952,7 +913,7 @@
       ]
     },
     {
-      "id": 18,
+      "id": 15,
       "type": "timeseries",
       "title": "Послідовні сканування",
       "description": "",
@@ -1006,7 +967,7 @@
       ]
     },
     {
-      "id": 19,
+      "id": 16,
       "type": "timeseries",
       "title": "Індексні сканування",
       "description": "",
