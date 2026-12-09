@@ -1,0 +1,37 @@
+name: smoke-test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and start
+        run: docker compose up -d --build
+
+      - name: Smoke test
+        run: bash scripts/smoke-test.sh
+
+      - name: Container status
+        if: always()
+        run: docker compose ps -a
+
+      - name: Logs on failure
+        if: failure() || cancelled()
+        run: |
+          for s in $(docker compose config --services); do
+            echo "::group::$s"
+            docker compose logs --no-color --tail=80 "$s"
+            echo "::endgroup::"
+          done
+
+      - name: Stop
+        if: always()
+        run: docker compose down -v

@@ -1,0 +1,8 @@
+.git
+.env
+**/__pycache__
+*.db
+grafana
+prometheus
+loki
+tempo

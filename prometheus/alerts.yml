@@ -1,0 +1,84 @@
+groups:
+  - name: database
+    rules:
+      - alert: PostgresDown
+        expr: pg_up == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL недоступний"
+          description: "postgres-exporter не може підключитися до СУБД більше 30 секунд."
+
+      - alert: HighDbErrorRate
+        expr: |
+          sum(rate(app_db_operations_total{status="error"}[5m]))
+            / sum(rate(app_db_operations_total[5m])) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Частка помилок операцій з БД > 5%"
+          description: "Поточне значення: {{ $value | humanizePercentage }}"
+
+      - alert: SlowDbOperations
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(app_db_operation_duration_seconds_bucket[5m]))) > 0.25
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "95-й перцентиль тривалості операцій з БД > 250 мс"
+
+      - alert: TooManyConnections
+        expr: sum(pg_stat_database_numbackends) > 80
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Забагато активних з'єднань з PostgreSQL ({{ $value }})"
+
+      - alert: LowCacheHitRatio
+        expr: |
+          sum(rate(pg_stat_database_blks_hit{datname="shop"}[5m]))
+            / (sum(rate(pg_stat_database_blks_hit{datname="shop"}[5m])) + sum(rate(pg_stat_database_blks_read{datname="shop"}[5m]))) < 0.9
+        for: 5m
+        labels:
+          severity: info
+        annotations:
+          summary: "Низький cache hit ratio PostgreSQL"
+
+  - name: services
+    rules:
+      - alert: ServiceDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Сервіс {{ $labels.job }} недоступний"
+
+      - alert: RabbitMQBacklog
+        expr: sum(rabbitmq_queue_messages_ready) > 500
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "У черзі RabbitMQ накопичилося {{ $value }} повідомлень"
+
+      - alert: ConsumerErrors
+        expr: sum(rate(app_mq_messages_consumed_total{status="error"}[5m])) > 0.1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Споживач часто не може обробити повідомлення"
+
+  - name: security
+    rules:
+      - alert: BruteForceSuspected
+        expr: sum(increase(auth_login_attempts_total{result=~"failure|locked"}[5m])) > 10
+        labels:
+          severity: warning
+        annotations:
+          summary: "Підозра на підбір пароля: {{ $value }} невдалих входів за 5 хв"

@@ -1,0 +1,200 @@
+name: db-monitoring
+
+x-python-app: &python-app
+  restart: unless-stopped
+  environment: &python-env
+    LOKI_URL: http://loki:3100
+    OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    DATABASE_URL: postgresql://${POSTGRES_USER:-shop}:${POSTGRES_PASSWORD:-shop_password}@postgres:5432/shop
+    RABBITMQ_URL: amqp://${RABBITMQ_USER:-shop}:${RABBITMQ_PASSWORD:-shop_password}@rabbitmq:5672/%2F
+
+services:
+  # ------------------------------------------------------------ 0. СУБД
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: shop
+      POSTGRES_USER: ${POSTGRES_USER:-shop}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-shop_password}
+    command: ["postgres", "-c", "log_min_duration_statement=500", "-c", "track_io_timing=on"]
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    ports:
+      - "127.0.0.1:5432:5432"   # лише для локальних клієнтів (DBeaver, psql)
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-shop} -d shop"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  postgres-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.15.0
+    restart: unless-stopped
+    environment:
+      DATA_SOURCE_NAME: postgresql://${POSTGRES_USER:-shop}:${POSTGRES_PASSWORD:-shop_password}@postgres:5432/shop?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # ------------------------------------------------------------ 9. Брокер повідомлень
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    hostname: rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-shop}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-shop_password}
+    volumes:
+      - ./rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  # ------------------------------------------------------------ 1. Генерація даних + споживач
+  generator:
+    <<: *python-app
+    build:
+      context: .
+      dockerfile: services/generator/Dockerfile
+    environment:
+      <<: *python-env
+      SERVICE_NAME: generator
+      GENERATOR_INTERVAL: ${GENERATOR_INTERVAL:-0.5}
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      loki: { condition: service_started }
+      tempo: { condition: service_started }
+
+  consumer:
+    <<: *python-app
+    build:
+      context: .
+      dockerfile: services/consumer/Dockerfile
+    environment:
+      <<: *python-env
+      SERVICE_NAME: consumer
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      loki: { condition: service_started }
+      tempo: { condition: service_started }
+
+  # ------------------------------------------------------------ 7. Сервер авторизації
+  auth:
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: services/auth/Dockerfile
+    environment:
+      SERVICE_NAME: auth
+      ROOT_PATH: /auth
+      LOKI_URL: http://loki:3100
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318
+      JWT_SECRET: ${JWT_SECRET:-change-me-please-very-secret-key}
+      JWT_TTL_MINUTES: ${JWT_TTL_MINUTES:-60}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin12345}
+      VIEWER_USERNAME: ${VIEWER_USERNAME:-viewer}
+      VIEWER_PASSWORD: ${VIEWER_PASSWORD:-viewer12345}
+    volumes:
+      - auth_data:/data
+    depends_on:
+      loki: { condition: service_started }
+      tempo: { condition: service_started }
+
+  # ------------------------------------------------------------ 2-3. Збір і зберігання метрик
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=${PROMETHEUS_RETENTION:-7d}
+      - --web.external-url=/prometheus/
+      - --web.route-prefix=/
+      - --web.enable-remote-write-receiver   # приймає метрики service graph від Tempo
+      - --enable-feature=exemplar-storage
+    volumes:
+      - ./prometheus:/etc/prometheus:ro
+      - prometheus_data:/prometheus
+
+  # ------------------------------------------------------------ 5. Логи
+  loki:
+    image: grafana/loki:3.2.1
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/config.yml"]
+    volumes:
+      - ./loki/config.yml:/etc/loki/config.yml:ro
+      - loki_data:/loki
+
+  # ------------------------------------------------------------ 6. Трейси
+  tempo:
+    image: grafana/tempo:2.6.1
+    restart: unless-stopped
+    user: "0"
+    command: ["-config.file=/etc/tempo.yml"]
+    volumes:
+      - ./tempo/tempo.yml:/etc/tempo.yml:ro
+      - tempo_data:/var/tempo
+
+  # ------------------------------------------------------------ 4. Візуалізація
+  grafana:
+    image: grafana/grafana:11.3.0
+    restart: unless-stopped
+    environment:
+      GF_SERVER_ROOT_URL: ${PUBLIC_URL:-http://localhost:8080}/grafana/
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      # Автентифікацію виконує наш сервер авторизації, Grafana довіряє заголовкам від nginx
+      GF_AUTH_PROXY_ENABLED: "true"
+      GF_AUTH_PROXY_HEADER_NAME: X-WEBAUTH-USER
+      GF_AUTH_PROXY_HEADER_PROPERTY: username
+      GF_AUTH_PROXY_HEADERS: "Role:X-WEBAUTH-ROLE"
+      GF_AUTH_PROXY_AUTO_SIGN_UP: "true"
+      GF_AUTH_PROXY_ENABLE_LOGIN_TOKEN: "false"
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_AUTH_SIGNOUT_REDIRECT_URL: /auth/logout
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_USERS_AUTO_ASSIGN_ORG_ROLE: Viewer
+      GF_USERS_DEFAULT_LANGUAGE: uk-UA
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/app-overview.json
+      GF_FEATURE_TOGGLES_ENABLE: traceqlEditor
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+      - loki
+      - tempo
+
+  # ------------------------------------------------------------ Єдина точка входу (тільки для авторизованих)
+  gateway:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "${GATEWAY_PORT:-8080}:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - auth
+      - grafana
+      - prometheus
+
+volumes:
+  pg_data:
+  rabbitmq_data:
+  auth_data:
+  prometheus_data:
+  loki_data:
+  tempo_data:
+  grafana_data:
